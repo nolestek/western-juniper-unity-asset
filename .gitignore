@@ -1,0 +1,9 @@
+# Rebuildable output
+*.zip
+*.blend
+*.blend1
+__pycache__/
+*.pyc
+.venv/
+# Never commit
+.env*
