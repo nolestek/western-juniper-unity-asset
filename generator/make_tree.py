@@ -5,14 +5,23 @@ from PIL import Image
 from scipy.spatial import cKDTree
 from common import *
 
-# ---- Tuning knobs. Heights/lengths in metres. crown = [(height fraction, limb length)] ----
+# ---- Tuning knobs (metres). Crowns are built from separate rounded foliage masses ("lobes"), not limbs on a pole.
+# trunk: (height, x, y) control points | c, rad: crown envelope centre and radii | n, lobe: mass count and radius range
+# gap: spacing between masses (higher = more sky) | clear: lowest bough | extra: hand-placed masses (x, y, z, r)
+# vase: >0 narrows the crown towards its base | dead: bare lower limbs | snag: bare dead top, metres above the live crown
 V={
- 'Full':  dict(seed=7, H=7.0, r0=.17,lean=.0,wob=.018,limbs=100,h0=.015,crown=[(0,2.35),(.10,2.55),(.3,2.2),(.55,1.6),(.78,.95),(.92,.5),(1,.25)],
-               rise=(-10,62),upsweep=1.0,lowsweep=.38,inner=.14,leaders=.16,leadmul=1.28,dead=3,flute=.10,flare=.45,card=.60,dens=.80,stems=2,fork=(.22,.35),spread=.35,stemlen=.86),
- 'Mature':dict(seed=21,H=9.6, r0=.34,lean=.05,wob=.035,limbs=62,h0=.15,crown=[(0,2.3),(.18,3.05),(.42,2.95),(.65,2.2),(.85,1.4),(1,.55)],
-               rise=(6,54),upsweep=.95,leaders=.22,leadmul=1.28,dead=10,flute=.22,flare=.6,card=.62,dens=1.0,stems=2,fork=(.3,.45),spread=.7,stemlen=.85),
- 'Old':   dict(seed=33,H=6.0, r0=.40,lean=.10,wob=.055,limbs=46,h0=.40,crown=[(0,2.1),(.3,2.65),(.6,2.4),(.85,1.7),(1,.9)],
-               rise=(4,30),upsweep=.60,leaders=.14,leadmul=1.2,dead=18,flute=.34,flare=.6,card=.58,dens=1.05,stems=4,fork=(.24,.42),spread=.95,stemlen=.70),
+ 'Round':    dict(seed=3, H=9.0,r0=.33,trunk=[(0,0,0),(2.5,.15,.1),(5,-.2,.25),(8,.25,.1)],c=(.1,.1,5.3),rad=(3.3,2.9,3.3),n=30,lobe=(.75,1.25),gap=.92,
+                  clear=1.3,stems=2,vase=.0,dead=6,flute=.2,flare=.6,twist=.3,extra=[(-2.9,.3,2.3,.95),(2.2,-1.4,2.0,.8)]),
+ 'Umbrella': dict(seed=12,H=7.6,r0=.37,trunk=[(0,0,0),(1.4,.25,0),(2.8,-.05,.2),(5.6,.6,.2)],c=(.5,.2,5.4),rad=(4.0,3.5,1.7),n=30,lobe=(.7,1.15),gap=.88,
+                  clear=2.5,stems=4,vase=.35,dead=6,flute=.34,flare=.55,twist=1.3,extra=[]),
+ 'Open':     dict(seed=26,H=7.0,r0=.38,trunk=[(0,0,0),(1.8,-.1,.1),(3.6,.2,-.1),(5.8,.1,.2)],c=(.2,0,5.0),rad=(3.7,3.4,1.5),n=20,lobe=(.65,1.1),gap=1.0,
+                  clear=1.7,stems=3,vase=.2,dead=22,flute=.32,flare=.6,twist=.8,extra=[(-3.5,.3,2.9,.85),(-2.9,-.6,2.4,.6),(3.2,.8,3.3,.7)]),
+ 'Mound':    dict(seed=41,H=5.8,r0=.27,trunk=[(0,0,0),(1.5,.2,0),(3,.1,.3),(5,-.3,.2)],c=(.2,0,2.2),rad=(3.3,2.8,2.9),n=48,lobe=(.65,1.3),gap=.80,
+                  clear=.25,dens=.62,stems=4,vase=.0,dead=3,flute=.15,flare=.4,twist=.2,extra=[(3.0,-.5,.6,.8),(-3.0,.6,.7,.9),(.6,-2.3,.6,.85),(-1.2,-2.0,.65,.75),(1.0,2.3,.6,.8),(-1.3,2.2,.7,.8)]),
+ 'Windswept':dict(seed=52,H=5.2,r0=.29,trunk=[(0,0,0),(.8,.35,.05),(1.8,1.0,0),(4,2.1,.1)],c=(1.7,0,3.3),rad=(4.1,2.9,1.5),n=26,lobe=(.55,1.0),gap=.95,
+                  clear=.7,stems=5,vase=.75,dead=12,flute=.28,flare=.5,twist=.9,extra=[(-2.3,.4,2.6,.6)]),
+ 'Snag':     dict(seed=63,H=10.2,r0=.38,trunk=[(0,0,0),(3,-.25,.1),(6,.2,-.15),(8.6,-.05,.05),(9.5,.18,.12),(10.2,.12,.35)],c=(.1,0,5.4),rad=(2.7,2.5,3.6),n=19,lobe=(.65,1.15),gap=1.22,
+                  clear=1.6,stems=2,vase=.0,dead=14,flute=.26,flare=.6,twist=.6,snag=1.3,extra=[(2.9,.5,3.2,.9),(-1.6,1.2,8.0,.75)]),
 }
 name=sys.argv[1];P=V[name];rng=np.random.default_rng(P['seed']);U=rng.uniform
 A=np.asarray(Image.open(f'{TEX}/WJ_Foliage_Albedo.png'))[...,3]
@@ -24,6 +33,7 @@ def bounds(i):
     return xs[0]/1024,(xs[-1]+1)/1024,1-(ys[-1]+1)/1024,1-ys[0]/1024
 B=[bounds(i) for i in range(4)]
 UP=np.array([0,0,1.])
+TONE=((.80,.86,.92),(1.18,1.13,1.02))   # cool dark mass -> warm light mass
 BILL_GAIN=1.85       # billboard brightness, calibrated so LOD3 matches LOD2 in sun
 
 def path(p,d,L,n,up,wob,droop=0):
@@ -36,64 +46,87 @@ def at(pts,t):
     x=t*(len(pts)-1);i=min(int(x),len(pts)-2);return pts[i]+(pts[i+1]-pts[i])*(x-i),norm(pts[i+1]-pts[i])
 
 # ---------------- skeleton ----------------
-H=P['H'];wood=[];tufts=[]            # wood: dict(p,r,kind,phase); tufts: pos,dir,size,phase
-trunk=path(np.zeros(3),norm(np.array([U(-1,1)*P['lean'],U(-1,1)*P['lean'],1])),H*.97,26,.0,P['wob'])
-trunk[:,2]*=H*.97/trunk[-1,2]
-tt=np.linspace(0,1,26);tr=P['r0']*((1-tt)**.85*.93+.035)
-wood.append(dict(p=trunk,r=tr,kind='trunk',ph=0,lv=0))
-stems=[(trunk,tr,0.)]
-for k in range(P['stems']-1):          # secondary leaders forking off the trunk
-    f=U(*P['fork']);q,_=at(trunk,f);az=k*2.4+U(0,1);r=np.interp(f,tt,tr)
-    s=path(q,norm(np.array([np.cos(az)*P['spread'],np.sin(az)*P['spread'],1.])),H*(1-f)*U(.88,1.04)*P['stemlen'],16,.9,P['wob']);rr=r*.62*((1-np.linspace(0,1,16))**.85*.93+.05)
-    wood.append(dict(p=s,r=rr,kind='limb',ph=U(0,1),lv=0));stems.append((s,rr,f))
-cx,cy=zip(*P['crown'])
-def tuft(p,d,s,ph):
+H=P['H'];wood=[];tufts=[]            # wood: dict(p,r,kind,phase); tufts: pos,dir,size,phase,centre of its mass
+def smooth(cp,n):                      # Catmull-Rom through control points
+    cp=np.array(cp,float);q=np.vstack([2*cp[0]-cp[1],cp,2*cp[-1]-cp[-2]]);o=[]
+    for t in np.linspace(0,len(cp)-1-1e-6,n):
+        i=int(t);f=t-i;a,b,c,d=q[i:i+4];o.append(.5*((2*b)+(c-a)*f+(2*a-5*b+4*c-d)*f*f+(3*b-a-3*c+d)*f**3))
+    return np.array(o)
+def bez(a,b,c,n,wob):
+    t=np.linspace(0,1,n)[:,None];p=(1-t)**2*a+2*t*(1-t)*b+t*t*c
+    w=np.cumsum(rng.normal(size=(n,3)),0)*wob;w-=w[0]+(w[-1]-w[0])*t;return p+w
+trunk=smooth([(x,y,z) for z,x,y in P['trunk']],26);TZ=trunk[:,2]
+tt=np.linspace(0,1,26);snag=P.get('snag',0)
+tr=P['r0']*((1-tt)**.75*.94+(.03 if snag else .06));wood.append(dict(p=trunk,r=tr,kind='trunk',ph=.5,lv=0))
+# ---- place the foliage masses ----
+C=np.array(P['c'],float);RAD=np.array(P['rad'],float);lobes=[np.array(l,float) for l in P['extra']];tries=0
+top_live=H-snag
+while len(lobes)<P['n']+len(P['extra']) and tries<20000:
+    tries+=1;d=norm(rng.normal(size=3));f=U(.25,1)**.5;r=U(*P['lobe'])*(1.05-.25*max(0,d[2]))
+    q=C+d*RAD*f;h=(q[2]-(C[2]-RAD[2]))/(2*RAD[2])
+    if P['vase']: q[:2]=C[:2]*h+(q[:2]-C[:2])*(1-P['vase']*(1-h)**1.2)+C[:2]*(1-h)*.3
+    q[:2]*=1+.10*np.sin(2*np.arctan2(q[1],q[0])+P['seed'])           # lopsided footprint
+    if q[2]+.6*r>top_live or q[2]-.55*r<(.05 if P['clear']<.5 else P['clear']): continue
+    if any(np.linalg.norm((q-l[:3])*[1,1,1.25])<P['gap']*.62*(r+l[3]) for l in lobes): continue
+    lobes.append(np.r_[q,r])
+SQ=np.array([1,1,.76])
+# ---- secondary leaders lean towards the heavier masses ----
+stems=[(trunk,tr)];heavy=sorted(lobes,key=lambda l:-l[3]*(1+np.hypot(l[0],l[1])*.2)*(l[2]>C[2]-.4*RAD[2]));used=[]
+for l in heavy:
+    if len(stems)>=P['stems']: break
+    az=np.arctan2(l[1]-C[1]*.5,l[0]-C[0]*.5)
+    if any(abs((az-u+np.pi)%(2*np.pi)-np.pi)<1.1 for u in used): continue
+    used.append(az);z0=np.clip(P['clear']*U(.75,1.15),.25,l[2]*.6);i=int(np.argmin(abs(TZ-z0)));a=trunk[i];b=a+(l[:3]-a)*[.55,.55,.35]+UP*.15
+    st=bez(a,b,l[:3]+UP*l[3]*.2,14,.035);rr=tr[i]*U(.52,.68)*((1-np.linspace(0,1,14))**.7*.88+.12);wood.append(dict(p=st,r=rr,kind='limb',ph=U(0,1),lv=0));stems.append((st,rr))
+def fib(n):
+    k=np.arange(n)+.5;z=1-2*k/n;a=k*2.39996+U(0,6.28);s=np.sqrt(1-z*z);return np.c_[s*np.cos(a),s*np.sin(a),z]
+def tuft(p,d,s,ph,c):
     if p[2]<.30: d=norm(d)*[1,1,.3]+UP*.55;p=np.array([p[0],p[1],max(p[2],.12)])   # keep skirts above grade
-    tufts.append((p,norm(d),s,ph))
-def limb(p,d,L,r,ph,h,cf):
-    n=9;ls=P.get('lowsweep',.8);us=P['upsweep']*(ls+(1-ls)*min(1,cf*2.2));cs=P['card']*(1-.30*max(0,cf-.6)/.4)
-    m=path(p,d,L,n,us,.07,.22);t=np.linspace(0,1,n);wood.append(dict(p=m,r=r*(1-t)**.8*.9+.007,kind='limb',ph=ph,lv=1))
-    az0=U(0,6.28);k=max(3,int(L/.24*P['dens']))
-    for j in range(k):                                    # sub-limbs, each its own plume
-        f0=P.get('inner',.28);f=f0+(.98-f0)*(j+U(0,.9))/k;q,ax=at(m,f);x=perp(ax);x=rot(x,ax,az0+j*2.4)
-        dd=norm(ax*.75+x*.85+UP*.28);l=L*(.40-.20*f)*U(.7,1.35)+.14
-        c=path(q,dd,l,5,us*.9,.09);wood.append(dict(p=c,r=np.linspace(max(.007,r*.34*(1-f*.6)),.004,5),kind='twig',ph=ph,lv=2))
-        for g in np.arange(.35,1.01,.22/max(l,.23)): qq,a2=at(c,min(g,.999));tuft(qq,a2+UP*.25,cs*U(.75,1.1),ph)
-    for g in np.linspace(.72,1,3): qq,a2=at(m,min(g,.999));tuft(qq,a2+UP*.45,cs*U(.85,1.15),ph)
-for i in range(P['limbs']):
-    f=(i+U(.0,1))/P['limbs'];st,sr,f0=stems[0] if i%P['stems']==0 or f<.25 else stems[rng.integers(len(stems))]
-    hh=P['h0']+(1-P['h0'])*f**.92*.985
-    zs=st[:,2]/H;hh=max(hh,zs[0]+.02)
-    if hh>zs[-1]: hh=U(.5,.98)*zs[-1]
-    q=np.array([np.interp(hh,zs,st[:,a]) for a in range(3)]);r=np.interp(hh,zs,sr)
-    cf=(hh-P['h0'])/(1-P['h0']);L=np.interp(cf,cx,cy)*U(.68,1.10)
-    if st is not trunk: L*=.72
-    if rng.random()<P['leaders']: L*=P['leadmul']
-    az=i*2.39996+U(-.45,.45);el=np.radians(np.interp(cf,[0,1],P['rise'])+U(-9,9))
-    out=np.array([np.cos(az),np.sin(az),0])
-    if st is not trunk: o2=q-np.array([trunk[0,0],trunk[0,1],q[2]]);out=norm(out+norm(o2)*.8)
-    limb(q,out*np.cos(el)+UP*np.sin(el),L,min(r*.55,.012+.026*L),U(0,1),hh,cf)
-for st,_,_ in stems:                                      # pointed (or blunt) tops
-    for g in np.linspace(.70,1,10):
-        q,a=at(st,min(g,.999));tuft(q,a+rng.normal(size=3)*.35*(1.15-g),P['card']*U(.8,1.05)*(1.75-g),U(0,1))
+    tufts.append((p,norm(d),s,ph,c))
+for l in lobes:
+    c,r=l[:3],l[3];ph=U(0,1);best=None
+    for st,sr in stems:                                    # bough leaves the nearest leader from below the mass
+        hd=np.hypot(st[:,0]-c[0],st[:,1]-c[1]);want=c[2]-.42*hd;cost=abs(st[:,2]-want)*1.4+hd+3*np.maximum(0,P['clear']*.8-st[:,2])
+        i=int(np.argmin(cost[1:-1]))+1
+        if best is None or cost[i]<best[0]: best=(cost[i],st[i],sr[i])
+    _,a,ra=best;L=np.linalg.norm(c-a);m=bez(a,a+(c-a)*[.62,.62,.22]+UP*U(-.05,.15)*L,c+UP*r*.15,8,.05*min(1,L/2))
+    wood.append(dict(p=m,r=min(ra*.62,.018+.024*L)*((1-np.linspace(0,1,8))**.7*.8+.2),kind='limb',ph=ph,lv=1))
+    n=int(60*r*r*P.get('dens',1))+12;dirs=norm(fib(n)+rng.normal(size=(n,3))*.22);lump=rng.normal(size=(3,3));lp=rng.uniform(0,6.28,3)
+    for j,d in enumerate(dirs):
+        if d[2]<-.42 and rng.random()<.90: continue         # undersides are bare
+        rr=r*(1+.13*np.sin(d@lump.T*2.2+lp).sum())*U(.80,1.04);q=c+d*SQ*rr*.74
+        if any(np.linalg.norm((q-o[:3])/SQ)<.62*o[3] for o in lobes if o is not l): continue
+        spike=rng.random()<.20;up=1.15 if spike else .50
+        tuft(q+d*(.10*r if spike else 0),d*[1,1,.8]+UP*up+rng.normal(size=3)*.18,(U(.58,.78) if spike else U(.38,.58)),ph,c-UP*r*.12)
+    for j in range(int(9*r*r)+4):                           # fill the core so masses aren't hollow
+        d=norm(rng.normal(size=3));tuft(c+d*SQ*r*U(.05,.42)-UP*.08*r,d*.6+UP*.7,U(.45,.65),ph,c-UP*r*.3)
+    for f in np.arange(max(.45,1-1.5/L),.9,.16/max(L,.5)):   # foliage running back along the bough
+        q,ax=at(m,f);tuft(q+rng.normal(size=3)*.07,ax*.35+UP*.7+rng.normal(size=3)*.45,U(.34,.52),ph,q-UP*.35)
+    for d in fib(max(5,int(7*r))):                          # twigs carrying the mass
+        if d[2]<-.55: continue
+        q,_=at(m,U(.6,.95));e=c+d*SQ*r*.74;wood.append(dict(p=bez(q,(q+e)/2+UP*.08*r,e,4,.02),r=np.linspace(.018,.005,4),kind='twig',ph=ph,lv=2))
 deadtw=[]
-for i in range(P['dead']):
-    lo=.06 if name!='Full' else .05;hh=U(lo,P['h0']+(.10 if name!='Old' else .16));q=np.array([np.interp(hh,trunk[:,2]/H,trunk[:,a]) for a in range(3)])
-    az=i*2.4+U(-.5,.5);el=U(-.15,.45);L=U(.5,1.0)*dict(Full=1.1,Mature=1.5,Old=2.5)[name]
-    m=path(q,np.array([np.cos(az)*np.cos(el),np.sin(az)*np.cos(el),np.sin(el)]),L,9,.25,.16);m[:,2]=np.maximum(m[:,2],.10)
-    r=.014+.019*L;wood.append(dict(p=m,r=r*(1-np.linspace(0,1,9))**.7+.004,kind='dead',ph=U(0,1),lv=1))
+def deadlimb(q,d,L):
+    m=path(q,d,L,9,U(-.1,.45),.20);m[:,2]=np.maximum(m[:,2],.10);r=.016+.022*L
+    wood.append(dict(p=m,r=r*(1-np.linspace(0,1,9))**.7+.004,kind='dead',ph=U(0,1),lv=1))
     for j in range(int(3+L*3)):
         qq,ax=at(m,U(.3,.98));deadtw.append((qq,norm(ax+rng.normal(size=3)*.6),U(.35,.75),0))
-print(name,'tufts',len(tufts))
+lo,hi=(.35,max(1.0,C[2]-.72*RAD[2]))
+for i in range(P['dead']):
+    z=lo+(hi-lo)*U(.15,1)**.8;q=np.array([np.interp(z,TZ,trunk[:,a]) for a in range(3)]);az=i*2.4+U(-.6,.6);el=U(-.15,.5)
+    deadlimb(q,np.array([np.cos(az)*np.cos(el),np.sin(az)*np.cos(el),np.sin(el)]),U(.5,1)*min(3.0,.78*RAD[0]))
+if snag:
+    for i in range(11): q,_=at(trunk,U(.80,.985));az=i*2.4;deadlimb(q,np.array([np.cos(az),np.sin(az),U(.5,1.4)]),U(.6,1.5))
+print(name,'masses',len(lobes),'tufts',len(tufts))
 
 # ---------------- crown occlusion + shading normals ----------------
 TP=np.array([t[0] for t in tufts]);tree=cKDTree(TP)
 axis=lambda z:np.array([np.interp(z,trunk[:,2],trunk[:,0]),np.interp(z,trunk[:,2],trunk[:,1]),0])
 def outward(p):
-    c=axis(p[2]);z0=H*(P['h0']*.6+.25);return norm(np.array([p[0]-c[0],p[1]-c[1],(p[2]-z0)*.55+.25]))
+    return norm((p-C)/RAD+UP*.25)
 dense=np.percentile([len(x) for x in tree.query_ball_point(TP,.55)],85)
 def occl(p,o): return np.clip(1-.85*len(tree.query_ball_point(p+o*.55,.55))/dense,0,1)
-TI=[(outward(t[0]),) for t in tufts];AOc=np.array([occl(t[0],o[0]) for t,o in zip(tufts,TI)]);AOc=.52+.48*AOc**.7
+TI=[(outward(t[0]),) for t in tufts];AOc=np.array([occl(t[0],o[0]) for t,o in zip(tufts,TI)]);AOc*=np.array([.60+.40*np.clip((t[0][2]-t[4][2])/.9+.5,0,1) for t in tufts]);AOc=.54+.46*AOc**.7
 sm=np.array([AOc[ix].mean() for ix in tree.query_ball_point(TP,.45)]);AOc=.5*AOc+.5*sm
 
 # ---------------- meshing ----------------
@@ -105,7 +138,7 @@ def card(b,p,d,x,s,tile,seg,ao,ph,ncen,out,wind,curl):
         v=v0+(v1-v0)*t
         for e in W: vv.append(p+x*e*w*s+d*v*s+nn*curl*s*t*t);uv.append((ou+(.5+e*w)*.5,ov+v*.5))
     vv=np.array(vv);uv=np.array(uv);F=[[2*i,2*i+1,2*i+3,2*i+2] for i in range(seg)]
-    N=norm(norm(vv-ncen)*.75+out*.8+UP*.12)
+    N=norm(norm(vv-ncen)*1.0+out*.35+UP*.10)
     tv=np.repeat(vs,2);c=np.stack([np.full(len(vv),wind),np.full(len(vv),ph),tv,ao*(.72+.28*tv)],1)
     b.add(vv,N,np.clip(c,0,1),F,uv[np.array(F)],1)
 def build(lod):
@@ -124,8 +157,8 @@ def build(lod):
         fl=None
         if k=='trunk':
             z=pts[:,2];a=np.arange(K)/K*2*np.pi;ph=rng_fl
-            lobes=.5*np.sin(3*a[None]+ph[0]+z[:,None]*.5)+.32*np.sin(5*a[None]+ph[1]-z[:,None]*.7)+.18*np.sin(8*a[None]+ph[2]+z[:,None]*.4)
-            fade=np.exp(-z/(H*.35))[:,None];base=np.exp(-np.maximum(z,0)/.20)[:,None]
+            lobes=.5*np.sin(3*a[None]+ph[0]+z[:,None]*(.5+P['twist']))+.32*np.sin(5*a[None]+ph[1]+z[:,None]*(P['twist']*1.6-.3))+.18*np.sin(8*a[None]+ph[2]+z[:,None]*(.4+P['twist']*2.4))
+            fade=np.exp(-z/(H*.45))[:,None];base=np.exp(-np.maximum(z,0)/.20)[:,None]
             fl=1+lobes*(P['flute']*fade+.45*P['flare']*base)+P['flare']*base*.55;pts[0,2]-=.18      # sink below grade
         L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))];circ=2*np.pi*np.maximum(r,.012)
         rep=max(1,round(circ[0]/.75)) if k=='trunk' else 1
@@ -136,15 +169,15 @@ def build(lod):
         # wind: R=sway by height, G=branch phase, B=flutter, A=AO
         sway=np.clip(pts[:,2]/H,0,1)**1.5;inner=1 if k=='trunk' else .72
         ao=np.full(len(pts),inner);
-        if k=='trunk': ao=np.interp(pts[:,2]/H,[0,P['h0'],P['h0']+.2,1],[.9,.9,.55,.5])
+        if k=='trunk': ao=np.interp(pts[:,2],[0,C[2]-RAD[2],C[2]-.3*RAD[2],top_live,top_live+.3],[.92,.88,.62,.6,.95])
         c=np.stack([sway,np.full(len(pts),w['ph']),0*sway,ao],1);tube(b,pts,r,K,c,m,uvf,fl)
     frac=[1,.68,.42][lod];scl=[1,1.25,1.65][lod];ncards=[4,3,2][lod];seg=[2,1,1][lod]
-    for i,((p,d,s,ph),(out,)) in enumerate(zip(tufts,TI)):
+    for i,((p,d,s,ph,lc),(out,)) in enumerate(zip(tufts,TI)):
         if keep[i]>frac: continue
-        x0=perp(d);a0=g.uniform(0,6.28);cen=p-out*.30
+        x0=perp(d);a0=g.uniform(0,6.28);cen=lc
         for j in range(ncards):
             a=a0+j*np.pi*2/ncards+g.uniform(-.3,.3);x=rot(x0,d,a);side=np.cross(x,d)
-            dd=norm(d+side*g.uniform(.15,.75)+UP*g.uniform(0,.25));tile=g.choice(3,p=[.46,.26,.28])
+            dd=norm(d+side*g.uniform(.15,.75)+UP*g.uniform(0,.25));tile=g.choice(3,p=[.38,.22,.40])
             card(b,p-dd*s*.12*scl,dd,x,s*scl*g.uniform(.85,1.12),tile,seg,AOc[i],ph,cen,out,min(1,p[2]/H)**1.5,-g.uniform(.02,.16))
     for q,d,s,ph in deadtw:
         if lod==2: break
@@ -163,6 +196,10 @@ def material(nm,alb,nrm,foliage,mode='lit'):
     o=N('ShaderNodeOutputMaterial');t=N('ShaderNodeTexImage');t.image=img(alb)
     vc=N('ShaderNodeVertexColor');vc.layer_name='Col'
     ml=N('ShaderNodeVectorMath');ml.operation='SCALE';L(t.outputs[0],ml.inputs[0]);L(vc.outputs['Alpha'],ml.inputs['Scale'])
+    if foliage and 'Billboard' not in nm:
+        sp=N('ShaderNodeSeparateColor');L(vc.outputs['Color'],sp.inputs[0]);cr=N('ShaderNodeGamma');cr.inputs[1].default_value=1/2.2;L(vc.outputs['Color'],cr.inputs[0]);L(cr.outputs[0],sp.inputs[0])
+        tm=N('ShaderNodeMix');tm.data_type='RGBA';tm.inputs[6].default_value=(*TONE[0],1);tm.inputs[7].default_value=(*TONE[1],1);L(sp.outputs[1],tm.inputs[0])
+        mm=N('ShaderNodeVectorMath');mm.operation='MULTIPLY';L(t.outputs[0],mm.inputs[0]);L(tm.outputs[2],mm.inputs[1]);L(mm.outputs[0],ml.inputs[0])
     if mode=='lit':
         p=N('ShaderNodeBsdfPrincipled');p.inputs['Roughness'].default_value=.85;p.inputs['Specular IOR Level'].default_value=.25;L(ml.outputs[0],p.inputs['Base Color']);sh=p.outputs[0]
         if not foliage:

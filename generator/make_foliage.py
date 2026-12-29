@@ -6,7 +6,7 @@ T=tempfile.mkdtemp()
 lin=lambda *c:np.array(c)/255.
 def spray(seed,berries,dead=False,width=.30,dens=1.,fan=1.):
     rng=np.random.default_rng(seed);b=Buf();U=rng.uniform
-    green=[lin(120,128,86),lin(137,143,98),lin(149,151,102),lin(130,139,107)];tipc=lin(182,181,124);wood=lin(118,82,60)
+    green=[lin(119,128,97),lin(133,140,108),lin(142,147,112),lin(124,134,112)];tipc=lin(159,161,124);wood=lin(118,82,60)
     def shoot(p,d,L,r,order,up=.25):
         n=max(4,int(L/.012)+2) if order<2 else 4
         pts=[p];

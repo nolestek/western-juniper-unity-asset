@@ -1,5 +1,6 @@
 // Import settings + one-click prefab builder for the Western Juniper pack.
 // Menu: Tools > Western Juniper > Build Prefabs
+// Written for GSPro / OPCD V4 projects (Unity 2018.2.8f1, Built-in pipeline). Newer Unity and URP/HDRP also handled.
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -34,7 +35,12 @@ public class WesternJuniperImport : AssetPostprocessor
         mi.importTangents = ModelImporterTangents.CalculateMikk;
         mi.importAnimation = false;
         mi.animationType = ModelImporterAnimationType.None;
+#if UNITY_2019_3_OR_NEWER
         mi.materialImportMode = ModelImporterMaterialImportMode.None;
+#else
+        mi.importMaterials = false;
+#endif
+        mi.isReadable = false;
         mi.importCameras = mi.importLights = false;
     }
 }
@@ -44,9 +50,12 @@ public static class WesternJuniperSetup
     public const float Cutoff = 0.4f;
     // name, trunk collider radius, trunk collider height (metres)
     static readonly object[][] Variants = {
-        new object[] { "Full",   0.20f, 5.5f },
-        new object[] { "Mature", 0.38f, 7.0f },
-        new object[] { "Old",    0.46f, 4.0f },
+        new object[] { "Round",     0.34f, 3.0f },
+        new object[] { "Umbrella",  0.38f, 2.6f },
+        new object[] { "Open",      0.39f, 2.6f },
+        new object[] { "Mound",     0.28f, 1.6f },
+        new object[] { "Windswept", 0.30f, 1.2f },
+        new object[] { "Snag",      0.38f, 5.0f },
     };
     static readonly float[] LodHeights = { 0.40f, 0.18f, 0.06f, 0.005f };   // screen-height switch points
 
@@ -62,7 +71,11 @@ public static class WesternJuniperSetup
         foreach (var d in new[] { "Materials", "Prefabs" })
             if (!AssetDatabase.IsValidFolder(root + "/" + d)) AssetDatabase.CreateFolder(root, d);
 
+#if UNITY_2019_3_OR_NEWER
         var rp = GraphicsSettings.currentRenderPipeline;
+#else
+        var rp = GraphicsSettings.renderPipelineAsset;
+#endif
         var rpName = rp == null ? "" : rp.GetType().Name;
         var pipe = rp == null ? Pipe.BuiltIn : rpName.Contains("HD") ? Pipe.HDRP : Pipe.URP;
 
@@ -104,7 +117,14 @@ public static class WesternJuniperSetup
             var cc = go.AddComponent<CapsuleCollider>();
             cc.radius = (float)v[1]; cc.height = (float)v[2]; cc.center = new Vector3(0, cc.height * 0.5f, 0);
 
-            PrefabUtility.SaveAsPrefabAsset(go, root + "/Prefabs/" + name + ".prefab");
+            var prefabPath = root + "/Prefabs/" + name + ".prefab";
+#if UNITY_2018_3_OR_NEWER
+            PrefabUtility.SaveAsPrefabAsset(go, prefabPath);
+#else
+            var old = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (old != null) PrefabUtility.ReplacePrefab(go, old, ReplacePrefabOptions.ReplaceNameBased);   // keeps planted trees linked
+            else PrefabUtility.CreatePrefab(prefabPath, go);
+#endif
             Object.DestroyImmediate(go);
         }
         AssetDatabase.SaveAssets();
@@ -157,6 +177,7 @@ public static class WesternJuniperSetup
             m.SetTexture("_MainTex", alb); m.SetTexture("_BumpMap", nrm);
             m.SetFloat("_Cutoff", cutout ? Cutoff : 0f);
             m.SetFloat("_Cull", twoSided ? 0 : 2);
+            m.SetFloat("_Variation", twoSided ? 1 : 0);
             m.renderQueue = queue;
         }
         EditorUtility.SetDirty(m);
