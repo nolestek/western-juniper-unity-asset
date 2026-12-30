@@ -40,13 +40,13 @@ def spray(seed,berries,dead=False,width=.30,dens=1.,fan=1.):
             elif order==1: l=min(.105,L*.55)*(1-.55*t)*U(.6,1.25)
             else: l=U(.014,.032)
             if dead and rng.random()<.45: continue
-            grow(q,dd,l,[0,.0040,.0034,.0031][order+1]*(.62 if dead else 1),order+1,mx)
+            grow(q,dd,l,[0,.0040,.0034,.0031][order+1]*((1.7 if order==0 else .9) if dead else 1),order+1,mx)
             if berries and order==1 and rng.random()<berries:       # glaucous blue berries, in small clusters
                 for _ in range(rng.integers(1,3)):
                     rb=U(.0062,.0088);o=q+dd*l*U(.25,.95)+np.array([U(-.010,.010),U(-.010,.010),U(.010,.022)]);th=np.linspace(0,np.pi,6)
                     tube(b,o+np.c_[np.zeros(6),-np.cos(th)*rb,np.zeros(6)],np.sin(th)*rb+1e-5,8,np.r_[lin(160,180,200)*U(.80,1.10),1])
     mx=2 if dead else 3
-    grow(np.array([0,0,0.]),np.array([U(-.05,.05),1,0]),.93,.0085,0,mx)
+    grow(np.array([0,0,0.]),np.array([U(-.05,.05),1,0]),.93,.019 if dead else .0085,0,mx)   # stout dead stems, so they survive mipmapping
     if not dead:      # a loose bunch of slender plumes with gaps between them, not one solid leaf-shaped fan
         for x,l in [(-.24,.80),(.27,.84),(-.52,.70),(.55,.66),(-.88,.50),(.92,.47),(-.10,.62),(.12,.56),(-.38,.45),(.40,.48)]:
             grow(np.array([0,.03+U(0,.10),U(-.03,.03)]),norm(np.array([x*fan+U(-.06,.06),1,U(-.2,.2)])),l*U(.90,1.08),.006,0,mx)

@@ -4,6 +4,7 @@ import bpy, sys, numpy as np, os, math
 from PIL import Image
 from scipy.spatial import cKDTree
 from common import *
+from loose import groups
 
 # ---- Tuning knobs (metres). Crowns are built from separate rounded foliage masses ("lobes"), not limbs on a pole.
 # trunk: (height, x, y) control points | c, rad: crown envelope centre and radii | n, lobe: mass count and radius range
@@ -51,6 +52,7 @@ def bounds(i):
 B=[bounds(i) for i in range(4)]
 UP=np.array([0,0,1.])
 TONE=((.80,.86,.92),(1.18,1.13,1.02))   # cool dark mass -> warm light mass
+FILL,LONE=1.75,3       # see 'sprays that look adrift' below
 BILL_GAIN=1.85       # billboard brightness, calibrated so LOD3 matches LOD2 in sun
 
 def path(p,d,L,n,up,wob,droop=0):
@@ -118,21 +120,45 @@ for l in lobes:
     _,a,ra=best;L=np.linalg.norm(c-a);m=bez(a,a+(c-a)*[.62,.62,.22]+UP*U(-.05,.15)*L,c+UP*r*.15,8,.05*min(1,L/2))
     wood.append(dict(p=m,r=min(ra*.62,.018+.024*L)*((1-np.linspace(0,1,8))**.7*.8+.2),kind='limb',ph=ph,lv=1))
     n=int(60*r*r*P.get('dens',1))+12;dirs=norm(fib(n)+rng.normal(size=(n,3))*.22);lump=rng.normal(size=(3,3));lp=rng.uniform(0,6.28,3)
+    first=len(tufts)
     for j,d in enumerate(dirs):
         if d[2]<-.42 and rng.random()<.90: continue         # undersides are bare
         rr=r*(1+.13*np.sin(d@lump.T*2.2+lp).sum())*U(.80,1.04);q=c+d*SQ*rr*.74
         if any(np.linalg.norm((q-o[:3])/SQ)<.62*o[3] for o in lobes if o is not l): continue
         spike=rng.random()<P.get('spk',.20);up=1.15 if spike else .50
         tuft(q+d*(.10*r if spike else 0),d*[1,1,.8]+UP*up+rng.normal(size=3)*.18,(U(.58,.78) if spike else U(.38,.58))*P.get('ts',1),ph,c-UP*r*.12)
+    shell=list(range(first,len(tufts)))
     for j in range(int(P.get('core',9)*r*r)+(4 if 'prof' not in P else 1)):                           # fill the core so masses aren't hollow
         d=norm(rng.normal(size=3));tuft(c+d*SQ*r*U(.05,.42)-UP*.08*r,d*.6+UP*.7,U(.45,.65),ph,c-UP*r*.3)
     for f in np.arange(max(.45,1-1.5/L),.9,.16/max(L,.5)):   # foliage running back along the bough
         q,ax=at(m,f);tuft(q+rng.normal(size=3)*.07,ax*.35+UP*.7+rng.normal(size=3)*.45,U(.34,.52),ph,q-UP*.35)
     for d in fib(max(5,int(7*r))):                          # twigs carrying the mass
         if d[2]<-.55: continue
-        q,_=at(m,U(.6,.95));e=c+d*SQ*r*.74;wood.append(dict(p=bez(q,(q+e)/2+UP*.08*r,e,4,.02),r=np.linspace(.018,.005,4),kind='twig',ph=ph,lv=2))
+        q,_=at(m,U(.6,.95));e=c+d*SQ*r*.74
+        if shell: k=min(shell,key=lambda k:np.linalg.norm(tufts[k][0]-e));shell.remove(k);e=tufts[k][0]+0
+        else: k=None
+        wood.append(dict(tgt=k,p=bez(q,(q+e)/2+UP*.08*r,e,4,.02),r=np.linspace(.018,.005,4),kind='twig',ph=ph,lv=2))
 for x,y,zt,r in P.get('leaders',[]):                    # each top ends in a few thin upright sprays
     for j in range(7): tuft(np.array([x+U(-.09,.09),y+U(-.09,.09),zt-.50+j*.07]),UP*1.6+rng.normal(size=3)*.30,U(.42,.62),.5,np.array([x,y,zt-1.]))
+# ---- sprays that look adrift even when a twig holds them: fill thin exposed masses, drop lone stragglers ----
+g2=np.random.default_rng(P['seed']+1000);bare=0
+if 'prof' in P:
+    LB=np.array(lobes)
+    for l in LB:
+        c,r=l[:3],l[3];backing=((np.linalg.norm(LB[:,:3]-c,axis=1)<1.55)*LB[:,3]**2).sum()      # foliage backing this mass up
+        if backing>FILL or c[2]<.9: continue
+        bare+=1;q=np.array([t[0] for t in tufts]);ph=tufts[int(np.argmin(np.linalg.norm(q-c,axis=1)))][3]
+        for d in fib(int(16+34*r*r)):
+            d=norm(d+g2.normal(size=3)*.2)
+            if d[2]<-.5: continue
+            tuft(c+d*SQ*r*g2.uniform(.25,.62),d*[1,1,.7]+UP*.8+g2.normal(size=3)*.18,g2.uniform(.46,.66),ph,c-UP*r*.2)
+Q=np.array([t[0] for t in tufts]);live=np.ones(len(Q),bool)
+for _ in range(4):
+    ii=np.where(live)[0];cnt=np.array([len(x)-1 for x in cKDTree(Q[ii]).query_ball_point(Q[ii],.42)]);low=cnt<LONE
+    if not low.any(): break
+    live[ii[low]]=False
+tufts[:]=[t for t,k in zip(tufts,live) if k];wood[:]=[w for w in wood if w.get('tgt') is None or live[w['tgt']]]
+print(name,'filled',bare,'thin masses, dropped',int((~live).sum()),'lone sprays')
 deadtw=[]
 def deadlimb(q,d,L):
     m=path(q,d,L,9,U(-.1,.45),.20);m[:,2]=np.maximum(m[:,2],.10);r=.016+.022*L
@@ -170,7 +196,7 @@ def card(b,p,d,x,s,tile,seg,ao,ph,ncen,out,wind,curl):
     tv=np.repeat(vs,2);c=np.stack([np.full(len(vv),wind),np.full(len(vv),ph),tv,ao*(.72+.28*tv)],1)
     b.add(vv,N,np.clip(c,0,1),F,uv[np.array(F)],1)
 def build(lod):
-    b=Buf();g=np.random.default_rng(99)
+    b=Buf();g=np.random.default_rng(99);root=[]           # root: (point where it should join wood, tuft index) per part added
     trunkK=[18,10,6][lod];limK=[7,5,3][lod]
     for w in wood:
         k=w['kind']
@@ -198,7 +224,7 @@ def build(lod):
         sway=np.clip(pts[:,2]/H,0,1)**1.5;inner=1 if k=='trunk' else .72
         ao=np.full(len(pts),inner);
         if k=='trunk': ao=np.interp(pts[:,2],[0,C[2]-RAD[2],C[2]-.3*RAD[2],top_live,top_live+.3],[.92,.88,.62,.6,.95])
-        c=np.stack([sway,np.full(len(pts),w['ph']),0*sway,ao],1);tube(b,pts,r,K,c,m,uvf,fl)
+        c=np.stack([sway,np.full(len(pts),w['ph']),0*sway,ao],1);tube(b,pts,r,K,c,m,uvf,fl);root.append((pts[0],None))
     frac=[1,.68,.42][lod];scl=[1,1.25,1.65][lod];ncards=[4,3,2][lod];seg=[P.get('seg',2),1,1][lod]
     for i,((p,d,s,ph,lc),(out,)) in enumerate(zip(tufts,TI)):
         if keep[i]>frac: continue
@@ -206,12 +232,34 @@ def build(lod):
         for j in range(ncards):
             a=a0+j*np.pi*2/ncards+g.uniform(-.3,.3);x=rot(x0,d,a);side=np.cross(x,d)
             dd=norm(d+side*g.uniform(.15,.75)+UP*g.uniform(0,.25));tile=g.choice(3,p=[.60*(1-bw[i]),bw[i],.40*(1-bw[i])])
-            card(b,p-dd*s*.12*scl,dd,x,s*scl*g.uniform(.85,1.12),tile,seg,AOc[i],ph,cen,out,min(1,p[2]/H)**1.5,-g.uniform(.02,.16))
+            card(b,p-dd*s*.12*scl,dd,x,s*scl*g.uniform(.85,1.12),tile,seg,AOc[i],ph,cen,out,min(1,p[2]/H)**1.5,-g.uniform(.02,.16));root.append((p-dd*s*scl*(.12-B[tile][2]),i))
     for q,d,s,ph in deadtw:
         if lod==2: break
         for j in range(2 if lod==0 else 1):
-            card(b,q,d,rot(perp(d),d,j*1.6+q[0]*9),s,3,1,.8,ph,q-UP,UP,min(1,q[2]/H)**1.5,0)
-    return b
+            card(b,q-norm(d)*B[3][2]*s,d,rot(perp(d),d,j*1.6+q[0]*9),s,3,1,.8,ph,q-UP,UP,min(1,q[2]/H)**1.5,0);root.append((q,None))
+    attach(b,root,lod,seg);return b
+def attach(b,root,lod,seg):
+    """Join every group of foliage or wood that doesn't reach the trunk to the nearest wood that does."""
+    g=np.random.default_rng(7);n0=0
+    for it in range(9):
+        own=np.repeat(np.arange(len(b.f)),[len(x) for x in b.f]);mt=np.concatenate(b.m)
+        fl,tr,pts,pf=groups(np.concatenate(b.v),np.concatenate(b.f),np.concatenate(b.uv),mt,A/255.,(.014,.036,.072)[lod],40 if lod==0 else 26)
+        bad=[l for l in np.unique(fl) if l!=tr]
+        if not bad: break
+        woody=np.array([root[k][1] is None for k in range(len(root))])[own]      # bark, dead limbs and connectors, not sprays
+        wp=pts[(fl[pf]==tr)&woody[pf]];kd=cKDTree(wp)
+        for l in bad:
+            ks=np.unique(own[fl==l]);dist,ix=kd.query(np.array([root[k][0] for k in ks]));j=int(dist.argmin());e,ti=root[ks[j]];a=wp[ix[j]];L=dist[j];n0+=1
+            if it>2:                                                 # root point missed the leaf itself: aim at the nearest leaf surface
+                q=pts[fl[pf]==l];dq,iq=kd.query(q);j=int(dq.argmin());e=q[j];a=wp[iq[j]];L=dq[j]
+            n=2 if lod==2 or L<.16 else 3;d=norm(e-a+1e-6);t=np.linspace(0,1,n)[:,None];p=a+(e+d*.03-a)*t;p[1:-1]-=UP*.07*L
+            rr=np.linspace(.008+.010*min(L,1),.006,n)*[1,1.35,1.9][lod];ph=tufts[ti][3] if ti is not None else .5
+            tube(b,p,rr,3,np.stack([np.clip(p[:,2]/H,0,1)**1.5,np.full(n,ph),0*p[:,2],np.full(n,.72)],1),0,lambda i,f,L=L:np.stack([f,i*L*.7],-1));root.append((a,None))
+            if L>[.30,.45,.60][lod] and ti is not None and it<3:                             # clothe long bare links with small sprays
+                for u in np.arange(.35,.9,.22/L*(1+lod)):
+                    q=a+(e-a)*u;dd=norm(d*.6+UP*.5+g.normal(size=3)*.45);s=.36*[1,1.25,1.65][lod]
+                    for x in range(2): card(b,q-dd*s*B[0][2],dd,rot(perp(dd),dd,x*1.6+u*9),s,2 if x else 0,1,AOc[ti],ph,tufts[ti][4],outward(q),min(1,q[2]/H)**1.5,-.05);root.append((q,ti))
+    print(f'{name} LOD{lod} joined',n0,'groups; still loose',len(bad))
 # berries: share of berried sprays, patchy from mass to mass (most trees are either laden or nearly bare)
 bw=np.array([np.clip(P.get('berry',.1)*(.45+1.1*((t[3]*7.31)%1)),0,.92) for t in tufts])
 rng_fl=rng.uniform(0,6.28,3);keep=rng.permutation(len(tufts))/len(tufts)
