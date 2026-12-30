@@ -50,6 +50,11 @@ public static class WesternJuniperSetup
     public const float Cutoff = 0.4f;
     // name, trunk collider radius, trunk collider height (metres)
     static readonly object[][] Variants = {
+        new object[] { "Broad",     0.31f, 2.0f },
+        new object[] { "Dome",      0.37f, 3.0f },
+        new object[] { "Spire",     0.37f, 6.0f },
+        new object[] { "Column",    0.31f, 2.0f },
+        new object[] { "Twin",      0.37f, 2.0f },
         new object[] { "Round",     0.34f, 3.0f },
         new object[] { "Umbrella",  0.38f, 2.6f },
         new object[] { "Open",      0.39f, 2.6f },
@@ -178,6 +183,7 @@ public static class WesternJuniperSetup
             m.SetFloat("_Cutoff", cutout ? Cutoff : 0f);
             m.SetFloat("_Cull", twoSided ? 0 : 2);
             m.SetFloat("_Variation", twoSided ? 1 : 0);
+            if (!cutout) m.SetFloat("_Bronze", 0);   // foliage only, never bark
             m.renderQueue = queue;
         }
         EditorUtility.SetDirty(m);

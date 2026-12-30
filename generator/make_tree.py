@@ -10,18 +10,35 @@ from common import *
 # gap: spacing between masses (higher = more sky) | clear: lowest bough | extra: hand-placed masses (x, y, z, r)
 # vase: >0 narrows the crown towards its base | dead: bare lower limbs | snag: bare dead top, metres above the live crown
 V={
- 'Round':    dict(seed=3, H=9.0,r0=.33,trunk=[(0,0,0),(2.5,.15,.1),(5,-.2,.25),(8,.25,.1)],c=(.1,.1,5.3),rad=(3.3,2.9,3.3),n=30,lobe=(.75,1.25),gap=.92,
+ 'Round':    dict(berry=0.28,seed=3, H=9.0,r0=.33,trunk=[(0,0,0),(2.5,.15,.1),(5,-.2,.25),(8,.25,.1)],c=(.1,.1,5.3),rad=(3.3,2.9,3.3),n=30,lobe=(.75,1.25),gap=.92,
                   clear=1.3,stems=2,vase=.0,dead=6,flute=.2,flare=.6,twist=.3,extra=[(-2.9,.3,2.3,.95),(2.2,-1.4,2.0,.8)]),
- 'Umbrella': dict(seed=12,H=7.6,r0=.37,trunk=[(0,0,0),(1.4,.25,0),(2.8,-.05,.2),(5.6,.6,.2)],c=(.5,.2,5.4),rad=(4.0,3.5,1.7),n=30,lobe=(.7,1.15),gap=.88,
+ 'Umbrella': dict(berry=0.06,seed=12,H=7.6,r0=.37,trunk=[(0,0,0),(1.4,.25,0),(2.8,-.05,.2),(5.6,.6,.2)],c=(.5,.2,5.4),rad=(4.0,3.5,1.7),n=30,lobe=(.7,1.15),gap=.88,
                   clear=2.5,stems=4,vase=.35,dead=6,flute=.34,flare=.55,twist=1.3,extra=[]),
- 'Open':     dict(seed=26,H=7.0,r0=.38,trunk=[(0,0,0),(1.8,-.1,.1),(3.6,.2,-.1),(5.8,.1,.2)],c=(.2,0,5.0),rad=(3.7,3.4,1.5),n=20,lobe=(.65,1.1),gap=1.0,
+ 'Open':     dict(berry=0.16,seed=26,H=7.0,r0=.38,trunk=[(0,0,0),(1.8,-.1,.1),(3.6,.2,-.1),(5.8,.1,.2)],c=(.2,0,5.0),rad=(3.7,3.4,1.5),n=20,lobe=(.65,1.1),gap=1.0,
                   clear=1.7,stems=3,vase=.2,dead=22,flute=.32,flare=.6,twist=.8,extra=[(-3.5,.3,2.9,.85),(-2.9,-.6,2.4,.6),(3.2,.8,3.3,.7)]),
- 'Mound':    dict(seed=41,H=5.8,r0=.27,trunk=[(0,0,0),(1.5,.2,0),(3,.1,.3),(5,-.3,.2)],c=(.2,0,2.2),rad=(3.3,2.8,2.9),n=48,lobe=(.65,1.3),gap=.80,
+ 'Mound':    dict(berry=0.45,seed=41,H=5.8,r0=.27,trunk=[(0,0,0),(1.5,.2,0),(3,.1,.3),(5,-.3,.2)],c=(.2,0,2.2),rad=(3.3,2.8,2.9),n=48,lobe=(.65,1.3),gap=.80,
                   clear=.25,dens=.62,stems=4,vase=.0,dead=3,flute=.15,flare=.4,twist=.2,extra=[(3.0,-.5,.6,.8),(-3.0,.6,.7,.9),(.6,-2.3,.6,.85),(-1.2,-2.0,.65,.75),(1.0,2.3,.6,.8),(-1.3,2.2,.7,.8)]),
  'Windswept':dict(seed=52,H=5.2,r0=.29,trunk=[(0,0,0),(.8,.35,.05),(1.8,1.0,0),(4,2.1,.1)],c=(1.7,0,3.3),rad=(4.1,2.9,1.5),n=26,lobe=(.55,1.0),gap=.95,
                   clear=.7,stems=5,vase=.75,dead=12,flute=.28,flare=.5,twist=.9,extra=[(-2.3,.4,2.6,.6)]),
- 'Snag':     dict(seed=63,H=10.2,r0=.38,trunk=[(0,0,0),(3,-.25,.1),(6,.2,-.15),(8.6,-.05,.05),(9.5,.18,.12),(10.2,.12,.35)],c=(.1,0,5.4),rad=(2.7,2.5,3.6),n=19,lobe=(.65,1.15),gap=1.22,
+ 'Snag':     dict(berry=0.05,seed=63,H=10.2,r0=.38,trunk=[(0,0,0),(3,-.25,.1),(6,.2,-.15),(8.6,-.05,.05),(9.5,.18,.12),(10.2,.12,.35)],c=(.1,0,5.4),rad=(2.7,2.5,3.6),n=19,lobe=(.65,1.15),gap=1.22,
                   clear=1.6,stems=2,vase=.0,dead=14,flute=.26,flare=.6,twist=.6,snag=1.3,extra=[(2.9,.5,3.2,.9),(-1.6,1.2,8.0,.75)]),
+ # Dense forms: prof = [(height fraction, crown radius)] outlines the crown, sq > 1 turns masses into upright plumes.
+ 'Broad':    dict(seg=1,ts=.88,core=3,berry=0.62,seed=74,H=8.4,r0=.30,trunk=[(0,0,0),(2,.1,.1),(5,-.15,.1),(8,.3,0)],c=(.1,0,3.3),rad=(4.0,3.7,4.4),n=84,lobe=(.52,.98),gap=.78,sq=1.25,spk=.36,dens=1.08,
+                  skirt=13,leaders=[(-1.7,-.4,6.6,.75),(1.5,-.5,7.0,.75),(-.2,-1.7,5.9,.75),(.3,1.8,6.2,.8)],prof=[(0,3.5),(.12,3.75),(.28,3.5),(.48,2.85),(.68,2.0),(.85,1.15),(1,.3)],clear=.2,stems=4,vase=.0,dead=3,flute=.15,flare=.4,twist=.2,
+                  extra=[(.3,0,8.0,.42),(.15,.2,7.35,.62),(-.45,-.3,6.7,.62),(.75,-.25,6.5,.62),(2.8,.2,3.4,.65),(2.3,-.7,5.0,.75),(2.2,-.5,5.8,.5),(-2.4,-.3,4.9,.8),(-1.3,.4,6.2,.7),(-3.0,-.5,3.1,.7),(1.0,-3.3,1.6,.8),(.9,-3.1,2.6,.55)]),
+ 'Dome':     dict(seg=1,ts=.88,core=3,berry=0.10,seed=85,H=8.8,r0=.36,trunk=[(0,0,0),(2,-.1,.1),(5,.2,.2),(8,0,.1)],c=(0,0,4.3),rad=(3.5,3.2,4.5),n=76,lobe=(.65,1.10),gap=.78,sq=1.1,spk=.28,dens=1.12,
+                  skirt=9,prof=[(0,2.9),(.12,3.1),(.40,3.1),(.62,2.7),(.80,1.95),(.92,1.1),(1,.4)],clear=.5,stems=3,vase=.0,dead=5,flute=.2,flare=.5,twist=.3,
+                  extra=[(-.2,0,8.1,.8),(-.9,-.4,7.3,.85),(.8,.3,7.2,.85),(3.5,-.5,1.2,.8),(4.0,-.5,2.4,.72),(4.15,-.45,3.6,.62),(4.15,-.4,4.7,.50),(4.1,-.4,5.6,.38),(4.1,-.35,6.3,.28)]),
+ 'Spire':    dict(seg=1,ts=.88,core=3,berry=0.34,seed=96,H=11.4,r0=.36,trunk=[(0,0,0),(3,.15,-.1),(7,-.15,.1),(11,.1,0)],c=(0,0,5.6),rad=(2.6,2.4,5.6),n=68,lobe=(.55,1.0),gap=.80,sq=1.3,spk=.34,dens=1.15,
+                  prof=[(0,1.5),(.14,2.4),(.32,2.6),(.55,2.15),(.75,1.45),(.90,.8),(1,.3)],leaders=[(-1.1,.2,8.6,.7),(.9,-.7,9.2,.7)],clear=.55,stems=3,vase=.0,dead=8,flute=.22,flare=.55,twist=.4,
+                  extra=[(.1,0,10.8,.45),(.05,.1,9.9,.7),(2.0,-.5,5.6,.8),(2.05,-.5,6.7,.65),(2.0,-.45,7.6,.45),(-2.3,.5,3.3,.8)]),
+ # leaders = [(x, y, top height, base radius)]: extra pointed tops, each a stack of masses shrinking upwards.
+ 'Column':   dict(seg=1,ts=.88,core=3,berry=.12,seed=107,H=10.2,r0=.30,trunk=[(0,0,0),(3,.1,.1),(7,-.1,.1),(10,.1,0)],c=(0,0,4.9),rad=(2.4,2.2,5.1),n=68,lobe=(.50,.90),gap=.76,sq=1.35,spk=.38,dens=1.2,
+                  skirt=8,prof=[(0,1.9),(.10,2.25),(.35,2.05),(.60,1.55),(.80,.95),(1,.25)],clear=.3,stems=3,vase=.0,dead=3,flute=.18,flare=.45,twist=.3,
+                  leaders=[(.1,0,10.3,.85),(1.15,-.4,7.7,.7),(-1.2,-.3,6.5,.7),(.2,1.3,7.0,.7)],extra=[]),
+ 'Twin':     dict(seg=1,ts=.88,core=3,berry=.22,seed=118,H=9.6,r0=.36,trunk=[(0,0,0),(1.5,-.2,0),(5,-.9,.1),(9.4,-1.1,0)],c=(0,0,4.0),rad=(3.4,3.0,4.6),n=80,lobe=(.52,.95),gap=.76,sq=1.3,spk=.36,dens=1.15,
+                  skirt=11,prof=[(0,2.9),(.10,3.25),(.30,3.0),(.50,2.3),(.66,1.4),(.8,.6),(1,.2)],clear=.35,stems=4,vase=.0,dead=4,flute=.2,flare=.45,twist=.3,
+                  leaders=[(-1.1,0,9.7,.95),(1.35,-.2,8.2,.9),(.3,-1.6,6.4,.75),(2.5,.3,5.2,.7),(-2.5,-.3,5.6,.7),(0,1.7,7.0,.8)],extra=[]),
 }
 name=sys.argv[1];P=V[name];rng=np.random.default_rng(P['seed']);U=rng.uniform
 A=np.asarray(Image.open(f'{TEX}/WJ_Foliage_Albedo.png'))[...,3]
@@ -59,17 +76,26 @@ trunk=smooth([(x,y,z) for z,x,y in P['trunk']],26);TZ=trunk[:,2]
 tt=np.linspace(0,1,26);snag=P.get('snag',0)
 tr=P['r0']*((1-tt)**.75*.94+(.03 if snag else .06));wood.append(dict(p=trunk,r=tr,kind='trunk',ph=.5,lv=0))
 # ---- place the foliage masses ----
-C=np.array(P['c'],float);RAD=np.array(P['rad'],float);lobes=[np.array(l,float) for l in P['extra']];tries=0
+C=np.array(P['c'],float);RAD=np.array(P['rad'],float);lobes=[np.array(l,float) for l in P['extra']];tries=0;SQ=np.array([1,1,P.get('sq',.76)])
 top_live=H-snag
+for x,y,zt,r in P.get('leaders',[]):
+    z=zt-.45;k=.25
+    while z>.30*zt: lobes.append(np.array([x*(.75+.25*z/zt)+U(-.12,.12),y*(.75+.25*z/zt)+U(-.12,.12),z,k]));k=min(r,k*1.36);z-=k*SQ[2]*U(.85,1.05)
+for k in range(P.get('skirt',0)):                      # low masses resting on the ground
+    az=(k+U(0,.6))*6.283/P['skirt'];pr=P['prof'][1][1]*U(.60,.80);lobes.append(np.array([np.cos(az)*pr,np.sin(az)*pr*RAD[1]/RAD[0],U(.55,.95),U(.68,.92)]))
 while len(lobes)<P['n']+len(P['extra']) and tries<20000:
     tries+=1;d=norm(rng.normal(size=3));f=U(.25,1)**.5;r=U(*P['lobe'])*(1.05-.25*max(0,d[2]))
     q=C+d*RAD*f;h=(q[2]-(C[2]-RAD[2]))/(2*RAD[2])
+    if 'prof' in P:                                         # sample the outline, mostly near its surface
+        h=U(.03,.97);pr=np.interp(h,*zip(*P['prof']));r=U(*P['lobe'])*(.62+.38*min(1,pr/2.4))
+        if rng.random()>pr/max(p[1] for p in P['prof']): continue
+        az=U(0,6.283);pr=(pr-.45*r)*(1+.12*np.sin(2*az+P['seed'])+.10*np.sin(3*az+2*P['seed']+h*4))*U(.12,1)**.33
+        q=np.array([np.cos(az)*pr+np.interp(h*H,TZ,trunk[:,0]),np.sin(az)*pr*RAD[1]/RAD[0]+np.interp(h*H,TZ,trunk[:,1]),h*H])
     if P['vase']: q[:2]=C[:2]*h+(q[:2]-C[:2])*(1-P['vase']*(1-h)**1.2)+C[:2]*(1-h)*.3
     q[:2]*=1+.10*np.sin(2*np.arctan2(q[1],q[0])+P['seed'])           # lopsided footprint
     if q[2]+.6*r>top_live or q[2]-.55*r<(.05 if P['clear']<.5 else P['clear']): continue
-    if any(np.linalg.norm((q-l[:3])*[1,1,1.25])<P['gap']*.62*(r+l[3]) for l in lobes): continue
+    if any(np.linalg.norm((q-l[:3])*[1,1,.95/SQ[2]])<P['gap']*.62*(r+l[3]) for l in lobes): continue
     lobes.append(np.r_[q,r])
-SQ=np.array([1,1,.76])
 # ---- secondary leaders lean towards the heavier masses ----
 stems=[(trunk,tr)];heavy=sorted(lobes,key=lambda l:-l[3]*(1+np.hypot(l[0],l[1])*.2)*(l[2]>C[2]-.4*RAD[2]));used=[]
 for l in heavy:
@@ -96,15 +122,17 @@ for l in lobes:
         if d[2]<-.42 and rng.random()<.90: continue         # undersides are bare
         rr=r*(1+.13*np.sin(d@lump.T*2.2+lp).sum())*U(.80,1.04);q=c+d*SQ*rr*.74
         if any(np.linalg.norm((q-o[:3])/SQ)<.62*o[3] for o in lobes if o is not l): continue
-        spike=rng.random()<.20;up=1.15 if spike else .50
-        tuft(q+d*(.10*r if spike else 0),d*[1,1,.8]+UP*up+rng.normal(size=3)*.18,(U(.58,.78) if spike else U(.38,.58)),ph,c-UP*r*.12)
-    for j in range(int(9*r*r)+4):                           # fill the core so masses aren't hollow
+        spike=rng.random()<P.get('spk',.20);up=1.15 if spike else .50
+        tuft(q+d*(.10*r if spike else 0),d*[1,1,.8]+UP*up+rng.normal(size=3)*.18,(U(.58,.78) if spike else U(.38,.58))*P.get('ts',1),ph,c-UP*r*.12)
+    for j in range(int(P.get('core',9)*r*r)+(4 if 'prof' not in P else 1)):                           # fill the core so masses aren't hollow
         d=norm(rng.normal(size=3));tuft(c+d*SQ*r*U(.05,.42)-UP*.08*r,d*.6+UP*.7,U(.45,.65),ph,c-UP*r*.3)
     for f in np.arange(max(.45,1-1.5/L),.9,.16/max(L,.5)):   # foliage running back along the bough
         q,ax=at(m,f);tuft(q+rng.normal(size=3)*.07,ax*.35+UP*.7+rng.normal(size=3)*.45,U(.34,.52),ph,q-UP*.35)
     for d in fib(max(5,int(7*r))):                          # twigs carrying the mass
         if d[2]<-.55: continue
         q,_=at(m,U(.6,.95));e=c+d*SQ*r*.74;wood.append(dict(p=bez(q,(q+e)/2+UP*.08*r,e,4,.02),r=np.linspace(.018,.005,4),kind='twig',ph=ph,lv=2))
+for x,y,zt,r in P.get('leaders',[]):                    # each top ends in a few thin upright sprays
+    for j in range(7): tuft(np.array([x+U(-.09,.09),y+U(-.09,.09),zt-.50+j*.07]),UP*1.6+rng.normal(size=3)*.30,U(.42,.62),.5,np.array([x,y,zt-1.]))
 deadtw=[]
 def deadlimb(q,d,L):
     m=path(q,d,L,9,U(-.1,.45),.20);m[:,2]=np.maximum(m[:,2],.10);r=.016+.022*L
@@ -126,7 +154,7 @@ def outward(p):
     return norm((p-C)/RAD+UP*.25)
 dense=np.percentile([len(x) for x in tree.query_ball_point(TP,.55)],85)
 def occl(p,o): return np.clip(1-.85*len(tree.query_ball_point(p+o*.55,.55))/dense,0,1)
-TI=[(outward(t[0]),) for t in tufts];AOc=np.array([occl(t[0],o[0]) for t,o in zip(tufts,TI)]);AOc*=np.array([.60+.40*np.clip((t[0][2]-t[4][2])/.9+.5,0,1) for t in tufts]);AOc=.54+.46*AOc**.7
+TI=[(outward(t[0]),) for t in tufts];AOc=np.array([occl(t[0],o[0]) for t,o in zip(tufts,TI)]);AOc*=np.array([.60+.40*np.clip((t[0][2]-t[4][2])/.9+.5,0,1) for t in tufts]);AOc=.52+.48*AOc**.8
 sm=np.array([AOc[ix].mean() for ix in tree.query_ball_point(TP,.45)]);AOc=.5*AOc+.5*sm
 
 # ---------------- meshing ----------------
@@ -171,19 +199,21 @@ def build(lod):
         ao=np.full(len(pts),inner);
         if k=='trunk': ao=np.interp(pts[:,2],[0,C[2]-RAD[2],C[2]-.3*RAD[2],top_live,top_live+.3],[.92,.88,.62,.6,.95])
         c=np.stack([sway,np.full(len(pts),w['ph']),0*sway,ao],1);tube(b,pts,r,K,c,m,uvf,fl)
-    frac=[1,.68,.42][lod];scl=[1,1.25,1.65][lod];ncards=[4,3,2][lod];seg=[2,1,1][lod]
+    frac=[1,.68,.42][lod];scl=[1,1.25,1.65][lod];ncards=[4,3,2][lod];seg=[P.get('seg',2),1,1][lod]
     for i,((p,d,s,ph,lc),(out,)) in enumerate(zip(tufts,TI)):
         if keep[i]>frac: continue
         x0=perp(d);a0=g.uniform(0,6.28);cen=lc
         for j in range(ncards):
             a=a0+j*np.pi*2/ncards+g.uniform(-.3,.3);x=rot(x0,d,a);side=np.cross(x,d)
-            dd=norm(d+side*g.uniform(.15,.75)+UP*g.uniform(0,.25));tile=g.choice(3,p=[.38,.22,.40])
+            dd=norm(d+side*g.uniform(.15,.75)+UP*g.uniform(0,.25));tile=g.choice(3,p=[.60*(1-bw[i]),bw[i],.40*(1-bw[i])])
             card(b,p-dd*s*.12*scl,dd,x,s*scl*g.uniform(.85,1.12),tile,seg,AOc[i],ph,cen,out,min(1,p[2]/H)**1.5,-g.uniform(.02,.16))
     for q,d,s,ph in deadtw:
         if lod==2: break
         for j in range(2 if lod==0 else 1):
             card(b,q,d,rot(perp(d),d,j*1.6+q[0]*9),s,3,1,.8,ph,q-UP,UP,min(1,q[2]/H)**1.5,0)
     return b
+# berries: share of berried sprays, patchy from mass to mass (most trees are either laden or nearly bare)
+bw=np.array([np.clip(P.get('berry',.1)*(.45+1.1*((t[3]*7.31)%1)),0,.92) for t in tufts])
 rng_fl=rng.uniform(0,6.28,3);keep=rng.permutation(len(tufts))/len(tufts)
 
 s=reset()

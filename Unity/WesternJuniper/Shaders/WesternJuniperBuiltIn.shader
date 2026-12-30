@@ -9,6 +9,7 @@ Shader "Western Juniper/Tree (Built-in)"
         _Saturation ("Saturation", Range(0,2)) = 1
         _Brightness ("Brightness", Range(0,2)) = 1
         _TreeVariation ("Tree-to-tree Colour Variation", Range(0,1)) = 0.5
+        _Bronze ("Winter Bronze (varies by tree)", Range(0,1)) = 0.6
         [HideInInspector] _Variation ("Per-mass Tone (foliage only)", Float) = 0
         _Cutoff ("Alpha Cutoff", Range(0,1)) = 0.4
         _Smoothness ("Smoothness", Range(0,1)) = 0.12
@@ -25,7 +26,7 @@ Shader "Western Juniper/Tree (Built-in)"
         #pragma multi_compile_instancing
         #pragma target 3.0
         sampler2D _MainTex, _BumpMap;
-        fixed4 _Color; half _Cutoff, _Smoothness, _Wind, _Saturation, _Brightness, _TreeVariation, _Variation;
+        fixed4 _Color; half _Cutoff, _Smoothness, _Wind, _Saturation, _Brightness, _TreeVariation, _Variation, _Bronze;
         struct Input { float2 uv_MainTex; float4 color : COLOR; };
 
         void vert (inout appdata_full v)
@@ -47,6 +48,12 @@ Shader "Western Juniper/Tree (Built-in)"
             float2 o = float2(unity_ObjectToWorld[0].w, unity_ObjectToWorld[2].w);
             half h = frac(sin(dot(floor(o * 4), float2(12.9898, 78.233))) * 43758.5453) - 0.5;
             c.rgb *= 1 + h * _TreeVariation * half3(0.44, 0.34, 0.20);
+            // each tree sits somewhere between grey-green and the bronze-olive of winter foliage
+            half3 bronze = half3(1.22, 0.96, 0.58);
+            #ifdef UNITY_COLORSPACE_GAMMA
+            bronze = pow(bronze, 1 / 2.2);
+            #endif
+            c.rgb *= lerp(half3(1,1,1), bronze, frac((h + 0.5) * 17.31) * _Bronze);
             c.rgb = lerp(dot(c.rgb, half3(0.3, 0.59, 0.11)).xxx, c.rgb, _Saturation) * _Brightness;
             s.Albedo = c.rgb * IN.color.a;
             s.Normal = UnpackNormal(tex2D(_BumpMap, IN.uv_MainTex));

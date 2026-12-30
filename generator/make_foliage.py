@@ -6,7 +6,7 @@ T=tempfile.mkdtemp()
 lin=lambda *c:np.array(c)/255.
 def spray(seed,berries,dead=False,width=.30,dens=1.,fan=1.):
     rng=np.random.default_rng(seed);b=Buf();U=rng.uniform
-    green=[lin(119,128,97),lin(133,140,108),lin(142,147,112),lin(124,134,112)];tipc=lin(159,161,124);wood=lin(118,82,60)
+    green=[lin(142,135,96),lin(158,149,109),lin(168,160,120),lin(146,146,115)];tipc=lin(192,186,152);wood=lin(118,82,60)
     def shoot(p,d,L,r,order,up=.25):
         n=max(4,int(L/.012)+2) if order<2 else 4
         pts=[p];
@@ -37,18 +37,19 @@ def spray(seed,berries,dead=False,width=.30,dens=1.,fan=1.):
             if order==0:
                 env=np.sin(np.pi*min(1,(t+.16))**.80)**.75 if t<.84 else .45*(1-t)/.16+.16
                 l=width*env*U(.65,1.2)
-            elif order==1: l=min(.105,L*.42)*(1-.55*t)*U(.6,1.25)
+            elif order==1: l=min(.105,L*.55)*(1-.55*t)*U(.6,1.25)
             else: l=U(.014,.032)
             if dead and rng.random()<.45: continue
             grow(q,dd,l,[0,.0040,.0034,.0031][order+1]*(.62 if dead else 1),order+1,mx)
-            if berries and order==1 and rng.random()<berries:
-                o=q+dd*l*.6+np.array([0,0,.012]);k=8;th=np.linspace(0,np.pi,6)
-                tube(b,o+np.c_[np.zeros(6),-np.cos(th)*.0075,np.zeros(6)],np.sin(th)*.0075+1e-5,k,np.r_[lin(118,138,168)*U(.85,1.1),1])
+            if berries and order==1 and rng.random()<berries:       # glaucous blue berries, in small clusters
+                for _ in range(rng.integers(1,3)):
+                    rb=U(.0062,.0088);o=q+dd*l*U(.25,.95)+np.array([U(-.010,.010),U(-.010,.010),U(.010,.022)]);th=np.linspace(0,np.pi,6)
+                    tube(b,o+np.c_[np.zeros(6),-np.cos(th)*rb,np.zeros(6)],np.sin(th)*rb+1e-5,8,np.r_[lin(160,180,200)*U(.80,1.10),1])
     mx=2 if dead else 3
     grow(np.array([0,0,0.]),np.array([U(-.05,.05),1,0]),.93,.0085,0,mx)
-    if not dead:      # side leaders fill the card into one dense tuft
-        for x,l in [(-.50,.80),(.52,.78),(-.95,.56),(1.0,.54),(-.22,.84),(.25,.88)]:
-            grow(np.array([0,.03+U(0,.06),U(-.03,.03)]),norm(np.array([x,1,U(-.2,.2)])),l*fan*U(.93,1.05),.006,0,mx)
+    if not dead:      # a loose bunch of slender plumes with gaps between them, not one solid leaf-shaped fan
+        for x,l in [(-.24,.80),(.27,.84),(-.52,.70),(.55,.66),(-.88,.50),(.92,.47),(-.10,.62),(.12,.56),(-.38,.45),(.40,.48)]:
+            grow(np.array([0,.03+U(0,.10),U(-.03,.03)]),norm(np.array([x*fan+U(-.06,.06),1,U(-.2,.2)])),l*U(.90,1.08),.006,0,mx)
     return b
 def mat(kind):
     m=bpy.data.materials.new(kind);m.use_nodes=True;nt=m.node_tree;nt.nodes.clear();N=nt.nodes.new;L=nt.links.new
@@ -65,7 +66,7 @@ def mat(kind):
         L(g.outputs['Normal'],v.inputs[0]);L(v.outputs[0],e.inputs[0])
     return m
 A=np.zeros((2048,2048,4));Nn=np.zeros((2048,2048,4))
-tiles=[dict(seed=11,berries=0,width=.26,dens=.8),dict(seed=23,berries=.06,width=.27,dens=.8),dict(seed=37,berries=0,width=.17,dens=.9,fan=.72),dict(seed=5,berries=0,dead=True,width=.30)]
+tiles=[dict(seed=11,berries=.05,width=.115,dens=.95),dict(seed=23,berries=.42,width=.12,dens=.95),dict(seed=37,berries=0,width=.10,dens=1.0,fan=.55),dict(seed=5,berries=0,dead=True,width=.30)]
 for i,kw in enumerate(tiles):
     s=reset();b=spray(**kw);print(i,'tris',b.tris());ob=b.mesh('s',[mat('alb'),])
     ortho(s,(0,.5,5),(0,.5,0),1.04,1024,1024)
